@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>Student Attendance</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f4;color:#14201e;padding-bottom:80px}
+header{background:#0f766e;color:#fff;padding:14px 16px;font-size:15px;font-weight:700;display:flex;gap:10px;align-items:center}
+header img{width:42px;height:42px;border-radius:50%;background:#fff;object-fit:contain}
+#logoView{display:block;width:96px;height:96px;object-fit:contain;background:#fff;margin:6px 0}
+[hidden]{display:none!important}
+main{padding:12px;max-width:640px;margin:auto}
+section{display:none}section.on{display:block}
+.box{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;margin:8px 0 3px;color:#4b5d5a}
+input.sr,label.sr{position:absolute;left:-9999px}
+input,select{width:100%;padding:11px;border:1px solid #c5d3d0;border-radius:8px;font-size:16px;background:#fff;color:#14201e}
+button,.btn{display:inline-block;border:0;border-radius:8px;padding:11px 14px;font-size:15px;font-weight:600;background:#0f766e;color:#fff;cursor:pointer;text-decoration:none}
+button.alt{background:#e2ecea;color:#14201e}button.red{background:#b42318}
+.wide{width:100%;margin-top:10px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #e5eeec;flex-wrap:wrap}
+.row:first-child{border-top:0}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button,.acts a{padding:8px 10px;font-size:13px}
+a.wa{background:#15803d}a.sent{background:#94a3a0}
+small{color:#5d6f6c}
+.stats{display:flex;gap:8px;text-align:center}
+.stats div{flex:1;background:#e2ecea;border-radius:8px;padding:8px}
+.stats b{display:block;font-size:24px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #c5d3d0}
+nav button{flex:1;background:none;color:#5d6f6c;border-radius:0;padding:16px 2px;font-size:13px}
+nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
+#reader{margin-top:10px}
+#msg{position:fixed;top:60px;left:12px;right:12px;background:#14201e;color:#fff;padding:14px;border-radius:10px;display:none;text-align:center;z-index:9}
+#cards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.card{width:54mm;height:86mm;background:#fff;color:#000;border:1px solid #0f766e;border-radius:3mm;overflow:hidden;text-align:center;break-inside:avoid;font-size:12px}
+.card .top{background:#0f766e;color:#fff;padding:2mm;font-weight:700;height:14mm;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:1.5mm;font-size:9px;line-height:1.2}
+.card .top img{width:10mm;height:10mm;border-radius:50%;background:#fff;object-fit:contain}
+.card .info{font-size:7px;line-height:1.2;padding:1mm 2mm 0;overflow-wrap:anywhere}
+.card img.photo{width:16mm;height:18mm;object-fit:cover;margin-top:1mm}
+.card .name{font-weight:700;font-size:14px;margin-top:1mm}
+.card .qr{width:28mm;margin:1mm auto 0}.card .qr img,.card .qr canvas{width:28mm!important;height:28mm!important}
+@media print{
+ body{background:#fff;padding:0}header,nav,.noprint,#msg{display:none!important}
+ section{display:none!important}#s-cards{display:block!important}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+#lock{position:fixed;inset:0;background:#0f766e;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
+#lock form{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:360px;text-align:center}
+#lock img{width:80px;height:80px;object-fit:contain;border-radius:50%}
+#lock h2{margin:8px 0}#lock .err{color:#b42318;min-height:20px;font-size:14px}
+#lock .lnk{background:none;color:#5d6f6c;font-weight:400;font-size:13px;text-decoration:underline;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="lock"><form id="lockForm" autocomplete="off">
+ <img id="lLogo" alt="" hidden><h2 id="lTitle">Enter password</h2><small id="lSub"></small>
+ <label for="l-pw" class="sr">Password</label><input id="l-pw" type="password" placeholder="Password" autocomplete="current-password">
+ <input id="l-pw2" type="password" placeholder="Confirm password" autocomplete="new-password" hidden>
+ <div class="err" id="lErr" role="alert"></div>
+ <button class="wide" id="lBtn">Unlock</button>
+ <button type="button" class="lnk" id="lForgot">Forgot password?</button>
+</form></div>
+<header><img id="hLogo" alt="" hidden><span id="title">Student Attendance</span></header>
+<div id="msg" role="status"></div>
+<main>
+
+<section id="s-att" class="on">
+ <div class="box">
+  <label for="date">Date</label><input type="date" id="date">
+  <label for="cls">Class</label><select id="cls"></select>
+  <button class="wide" id="scanBtn">Start scanning</button>
+  <div id="reader"></div>
+ </div>
+ <div class="box"><div class="stats">
+  <div>Total<b id="nT">0</b></div><div>Present<b id="nP">0</b></div><div>Not marked / Absent<b id="nA">0</b></div>
+ </div><button class="wide" id="submitBtn">Submit attendance</button></div>
+ <div class="box" id="adminBox" hidden>
+  <h2>Admin summary</h2><a class="btn wa" id="adminLink" target="_blank" rel="noopener">Send summary on WhatsApp</a>
+  <button class="alt" id="csvBtn">Download report</button>
+ </div>
+ <div class="box"><h2 id="listTitle">Students</h2><div id="attList"></div></div>
+</section>
+
+<section id="s-stu">
+ <form class="box" id="form">
+  <h2 id="formTitle">Register student</h2>
+  <label for="f-name">Student name *</label><input id="f-name" required>
+  <label for="f-roll">Roll number *</label><input id="f-roll" required>
+  <label for="f-cls">Class *</label><input id="f-cls" required>
+  <label for="f-sp">Student WhatsApp (optional)</label><input id="f-sp" type="tel" placeholder="03001234567">
+  <label for="f-pp">Parent WhatsApp *</label><input id="f-pp" type="tel" required placeholder="03001234567">
+  <label for="f-photo">Photo (optional)</label><input id="f-photo" type="file" accept="image/*">
+  <button class="wide">Save student</button>
+  <button type="reset" class="alt wide">Clear</button>
+ </form>
+ <div class="box"><h2>All students</h2><input id="search" placeholder="Search name or roll number" aria-label="Search"><div id="stuList"></div></div>
+</section>
+
+<section id="s-cards">
+ <div class="box noprint"><label for="cardCls">Class</label><select id="cardCls"></select>
+ <button class="wide" id="printBtn">Print / Save as PDF</button></div>
+ <div id="cards"></div>
+</section>
+
+<section id="s-set">
+ <div class="box"><h2>Institute information</h2>
+  <label for="c-logo">Logo</label><img id="logoView" alt="Institute logo"><input id="c-logo" type="file" accept="image/*">
+  <button class="red wide" id="removeLogo">Remove logo</button>
+  <label for="c-school">Institute name</label><input id="c-school">
+  <label for="c-address">Address</label><input id="c-address">
+  <label for="c-phone">Phone</label><input id="c-phone" type="tel">
+  <label for="c-email">Email</label><input id="c-email" type="email">
+  <small>Leave a field empty and save to remove it from the app and cards.</small>
+  <button class="wide saveSet">Save institute information</button>
+  <button class="red wide" id="clearInfo">Remove all institute information</button>
+ </div>
+ <div class="box"><h2>WhatsApp settings</h2>
+  <label for="c-admin">Admin WhatsApp number</label><input id="c-admin" type="tel">
+  <label for="c-code">Country code</label><input id="c-code" inputmode="numeric">
+  <label for="c-pm">Present message</label><input id="c-pm">
+  <label for="c-am">Absent message</label><input id="c-am">
+  <small>{name}, {date} and {school} are filled in automatically.</small>
+  <button class="wide saveSet">Save settings</button>
+ </div>
+ <div class="box"><h2>Password</h2>
+  <input id="pw-old" type="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password">
+  <label for="pw-new">New password (min 4 characters)</label><input id="pw-new" type="password" autocomplete="new-password">
+  <button class="wide" id="pwChange">Change password</button>
+  <button class="alt wide" id="lockNow">Lock app now</button>
+ </div>
+ <div class="box"><h2>Backup</h2>
+  <small>Data is stored only on this phone. Download a backup regularly.</small>
+  <button class="wide" id="backupBtn">Download backup</button>
+  <label for="restore">Restore from backup</label><input type="file" id="restore" accept=".json">
+ </div>
+</section>
+</main>
+<nav>
+ <button data-s="att" class="on">Attendance</button><button data-s="stu">Students</button>
+ <button data-s="cards">ID Cards</button><button data-s="set">Settings</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+const KEY='attendance-v1';
+const $=id=>document.getElementById(id);
+const blank=()=>({students:[],att:{},set:{school:'Microsoft Institute of Information Technology and Medical Science',address:'',phone:'',email:'',logo:'logo.jpg',admin:'',code:'92',
+ pm:'Dear parent, {name} is present today ({date}). - {school}',
+ am:'Dear parent, {name} is absent today ({date}). Please tell us the reason. - {school}'}});
+let db=blank();
+function upgrade(){db.set={...blank().set,...db.set};if(db.set.school==='My School')db.set.school='Microsoft Institute of Information Technology and Medical Science'}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.students){db=s;upgrade()}}catch(e){}
+let editing=null,scanner=null,last={id:'',t:0};
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast('Could not save. Phone storage is full or blocked.');return false}}
+let tm;function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(()=>m.style.display='none',2500)}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const day=()=>{const d=$('date').value||today();return db.att[d]||(db.att[d]={p:{},done:{},sent:{}})};
+const inClass=c=>db.students.filter(s=>c==='*'||s.cls===c).sort((a,b)=>a.cls.localeCompare(b.cls)||a.roll.localeCompare(b.roll,undefined,{numeric:true}));
+const isDone=c=>!!(day().done[c]||day().done['*']);
+function phone(n){let d=String(n||'').replace(/\D/g,'');if(d.startsWith('00'))return d.slice(2);if(d.startsWith('0'))return db.set.code+d.slice(1);return d}
+const wa=(n,t)=>'https://wa.me/'+phone(n)+'?text='+encodeURIComponent(t);
+const fill=(t,s)=>t.replaceAll('{name}',s.name).replaceAll('{date}',$('date').value).replaceAll('{school}',db.set.school);
+
+function classOptions(sel){const old=sel.value||'*';const list=[...new Set(db.students.map(s=>s.cls))].sort();
+ sel.innerHTML='<option value="*">All classes</option>'+list.map(c=>`<option>${esc(c)}</option>`).join('');
+ sel.value=list.includes(old)?old:'*'}
+
+function renderAtt(){
+ const c=$('cls').value,list=inClass(c),d=day(),done=isDone(c);
+ const present=list.filter(s=>d.p[s.id]),absent=list.filter(s=>!d.p[s.id]);
+ $('nT').textContent=list.length;$('nP').textContent=present.length;$('nA').textContent=absent.length;
+ $('submitBtn').textContent=done?'Submitted ✓ (tap to reopen)':'Submit attendance';
+ $('adminBox').hidden=!done;
+ $('listTitle').textContent=done?'Absent first, then present':'Students';
+ const rows=done?[...absent,...present]:list;
+ $('attList').innerHTML=rows.map(s=>{const p=d.p[s.id];let b='';
+  if(done){const tpl=p?db.set.pm:db.set.am;
+   for(const [k,label,n] of [['pp','Parent',s.pp],['sp','Student',s.sp]]){if(!n)continue;
+    const key=s.id+k+(p?'P':'A');
+    const text=k==='sp'?fill(tpl.replace('Dear parent, {name} is','Dear {name}, you are'),s):fill(tpl,s);
+    b+=`<a class="btn wa ${d.sent[key]?'sent':''}" data-key="${esc(key)}" href="${esc(wa(n,text))}" target="_blank" rel="noopener">${d.sent[key]?'✓ ':''}${label}</a>`}}
+  b+=`<button class="${p?'':'alt'}" data-mark="${esc(s.id)}">${p?'Present ✓':done?'Absent':'Mark present'}</button>`;
+  return `<div class="row"><div><b>${esc(s.name)}</b><br><small>Roll ${esc(s.roll)} · ${esc(s.cls)}</small></div><div class="acts">${b}</div></div>`}).join('')||'<small>No students yet. Add them in the Students tab.</small>';
+ if(done){const text=`${db.set.school}\nAttendance ${$('date').value}\nClass: ${c==='*'?'All':c}\nTotal: ${list.length}\nPresent: ${present.length}\nAbsent: ${absent.length}`+(absent.length?'\n\nAbsent:\n'+absent.map(s=>`${s.roll} - ${s.name} (${s.cls})`).join('\n'):'');
+  $('adminLink').href=db.set.admin?wa(db.set.admin,text):'https://wa.me/?text='+encodeURIComponent(text)}
+}
+
+function renderStu(){const q=$('search').value.toLowerCase();
+ $('stuList').innerHTML=inClass('*').filter(s=>(s.name+' '+s.roll).toLowerCase().includes(q)).map(s=>
+ `<div class="row"><div><b>${esc(s.name)}</b><br><small>Roll ${esc(s.roll)} · ${esc(s.cls)}</small></div><div class="acts"><button class="alt" data-edit="${esc(s.id)}">Edit</button><button class="red" data-del="${esc(s.id)}">Delete</button></div></div>`).join('')||'<small>No students found.</small>'}
+
+function renderCards(){const box=$('cards');box.innerHTML='';
+ for(const s of inClass($('cardCls').value)){const el=document.createElement('div');el.className='card';
+  const photo=/^data:image\//.test(s.photo||'')?`<img class="photo" alt="" src="${esc(s.photo)}">`:'';
+  const l=okLogo(),info=[db.set.address,db.set.phone,db.set.email].filter(Boolean).join(' · ');
+  el.innerHTML=`<div class="top">${l?`<img alt="" src="${esc(l)}">`:''}<span>${esc(db.set.school)}</span></div>${photo}<div class="name">${esc(s.name)}</div><div>Roll ${esc(s.roll)} · ${esc(s.cls)}</div><div class="qr"></div><div class="info">${esc(info)}</div>`;
+  box.appendChild(el);
+  if(window.QRCode)new QRCode(el.querySelector('.qr'),{text:'ATT:'+s.id,width:240,height:240});
+  else el.querySelector('.qr').textContent='Connect to internet once to load QR'}}
+
+function render(){$('title').textContent=db.set.school||'Student Attendance';classOptions($('cls'));classOptions($('cardCls'));renderAtt();renderStu()}
+
+function onScan(text){const id=text.startsWith('ATT:')?text.slice(4):'';const now=Date.now();
+ if(text===last.id&&now-last.t<3000)return;last={id:text,t:now};
+ const s=db.students.find(x=>x.id===id);
+ if(!s)return toast('Unknown card');
+ const c=$('cls').value;if(c!=='*'&&s.cls!==c)return toast(`${s.name} is in class ${s.cls}, not ${c}`);
+ const d=day();if(d.p[s.id])return toast(s.name+' is already present');
+ d.p[s.id]=new Date().toLocaleTimeString();save();renderAtt();
+ if(navigator.vibrate)navigator.vibrate(150);toast('✓ '+s.name+' present')}
+
+async function stopScan(){if(scanner){const s=scanner;scanner=null;try{await s.stop();s.clear()}catch(e){}}$('scanBtn').textContent='Start scanning'}
+$('scanBtn').onclick=async()=>{if(scanner)return stopScan();
+ if(!window.Html5Qrcode)return toast('Scanner not loaded. Connect to the internet and reopen.');
+ scanner=new Html5Qrcode('reader');$('scanBtn').textContent='Stop scanning';
+ try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:220,height:220}},onScan)}
+ catch(e){scanner=null;$('scanBtn').textContent='Start scanning';toast('Camera not available. Allow camera access and open the app over https.')}};
+
+$('submitBtn').onclick=()=>{const c=$('cls').value,d=day();if(!inClass(c).length)return toast('No students');
+ if(isDone(c)){if(!confirm('Reopen this attendance?'))return;if(d.done['*'])d.done={};else delete d.done[c]}
+ else{const a=inClass(c).filter(s=>!d.p[s.id]).length;if(!confirm(`Submit? ${a} student(s) will be marked absent.`))return;d.done[c]=true;stopScan()}
+ save();renderAtt()};
+
+$('attList').onclick=e=>{const a=e.target.closest('[data-key]');if(a){day().sent[a.dataset.key]=true;save();setTimeout(renderAtt,500);return}
+ const b=e.target.closest('[data-mark]');if(!b)return;const d=day(),id=b.dataset.mark;
+ if(d.p[id])delete d.p[id];else d.p[id]=new Date().toLocaleTimeString();save();renderAtt()};
+
+function readPhoto(file){return new Promise(res=>{if(!file)return res('');const img=new Image(),u=URL.createObjectURL(file);
+ img.onload=()=>{const c=document.createElement('canvas');c.width=180;c.height=200;const k=Math.max(180/img.width,200/img.height),w=img.width*k,h=img.height*k;
+  c.getContext('2d').drawImage(img,(180-w)/2,(200-h)/2,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.7))};
+ img.onerror=()=>res('');img.src=u})}
+
+$('form').onsubmit=async e=>{e.preventDefault();const v=k=>$('f-'+k).value.trim();
+ const s={name:v('name'),roll:v('roll'),cls:v('cls'),sp:v('sp'),pp:v('pp')};
+ if(!s.name||!s.roll||!s.cls)return toast('Fill all required fields');
+ if(phone(s.pp).length<10||(s.sp&&phone(s.sp).length<10))return toast('Check the WhatsApp number');
+ if(db.students.some(x=>x.id!==editing&&x.roll===s.roll&&x.cls===s.cls))return toast('This roll number already exists in this class');
+ const photo=await readPhoto($('f-photo').files[0]);
+ const old=db.students.find(x=>x.id===editing);const before=JSON.stringify(db.students);
+ if(old){Object.assign(old,s);if(photo)old.photo=photo}
+ else db.students.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...s,photo});
+ if(!save()){db.students=JSON.parse(before);return}
+ e.target.reset();render();toast('Student saved')};
+$('form').onreset=()=>{editing=null;$('formTitle').textContent='Register student'};
+
+$('stuList').onclick=e=>{const ed=e.target.dataset.edit,del=e.target.dataset.del;
+ if(ed){const s=db.students.find(x=>x.id===ed);$('form').reset();editing=ed;
+  for(const k of ['name','roll','cls','sp','pp'])$('f-'+k).value=s[k]||'';$('formTitle').textContent='Edit student';scrollTo(0,0)}
+ if(del&&confirm('Delete this student?')){db.students=db.students.filter(x=>x.id!==del);if(editing===del)$('form').reset();save();render()}};
+
+document.querySelector('nav').onclick=e=>{const k=e.target.dataset.s;if(!k)return;stopScan();
+ document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id==='s-'+k));
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===e.target));
+ if(k==='cards')renderCards();else render();scrollTo(0,0)};
+
+const fields=['school','address','phone','email','admin','code','pm','am'];
+const okLogo=()=>db.set.logo==='logo.jpg'||/^data:image\//.test(db.set.logo)?db.set.logo:'';
+function showLogo(){const l=okLogo();for(const id of ['hLogo','logoView']){$(id).hidden=!l;if(l)$(id).src=l}$('removeLogo').hidden=!l}
+const loadSet=()=>{fields.forEach(k=>$('c-'+k).value=db.set[k]||'');showLogo()};
+document.querySelectorAll('.saveSet').forEach(b=>b.onclick=()=>{fields.forEach(k=>db.set[k]=$('c-'+k).value.trim());db.set.code=db.set.code.replace(/\D/g,'');if(save()){render();toast('Settings saved')}});
+$('c-logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
+ img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d'),k=Math.min(300/img.width,300/img.height),w=img.width*k,h=img.height*k;
+  x.fillStyle='#fff';x.fillRect(0,0,300,300);x.drawImage(img,(300-w)/2,(300-h)/2,w,h);URL.revokeObjectURL(u);const old=db.set.logo;db.set.logo=c.toDataURL('image/jpeg',.85);if(save())toast('Logo saved');else db.set.logo=old;showLogo()};
+ img.onerror=()=>toast('Invalid image');img.src=u;e.target.value=''};
+$('removeLogo').onclick=()=>{if(!confirm('Remove the logo?'))return;db.set.logo='';save();showLogo()};
+$('clearInfo').onclick=()=>{if(!confirm('Remove logo, name, address, phone and email?'))return;for(const k of ['school','address','phone','email','logo'])db.set[k]='';save();loadSet();render();toast('Institute information removed')};
+
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('backupBtn').onclick=()=>download('attendance-backup-'+today()+'.json',JSON.stringify(db),'application/json');
+$('restore').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());
+ if(!Array.isArray(x.students)||!x.att||!x.set)throw 0;
+ if(confirm('Replace all current data with this backup?')){db=x;upgrade();save();loadSet();render();toast('Backup restored')}}catch(err){toast('Invalid backup file')}e.target.value=''};
+$('csvBtn').onclick=()=>{const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};const d=day();
+ download('attendance-'+$('date').value+'.csv','\ufeff'+[['Roll','Name','Class','Status','Time'],...inClass($('cls').value).map(s=>[s.roll,s.name,s.cls,d.p[s.id]?'Present':'Absent',d.p[s.id]||''])].map(r=>r.map(q).join(',')).join('\n'),'text/csv')};
+
+$('cls').onchange=renderAtt;$('date').onchange=()=>{stopScan();renderAtt()};$('search').oninput=renderStu;
+$('cardCls').onchange=renderCards;$('printBtn').onclick=()=>print();
+$('date').value=today();loadSet();render();
+// ---- password lock ----
+const LK='attendance-lock-v1';
+async function hash(pw,salt){const d=new TextEncoder().encode(salt+':'+pw);
+ if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',d);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ let a=5381;for(const c of d)a=((a<<5)+a+c)>>>0;return 'x'+a}
+const getLock=()=>{try{return JSON.parse(localStorage.getItem(LK))}catch(e){return null}};
+let fails=0,wait=0;
+function showLock(){stopScan();const l=getLock(),L=okLogo();$('lLogo').hidden=!L;if(L)$('lLogo').src=L;
+ $('lock').hidden=false;$('l-pw').value='';$('l-pw2').value='';$('lErr').textContent='';
+ $('lTitle').textContent=l?(db.set.school||'Attendance'):'Create a password';
+ $('lSub').textContent=l?'Enter password to open':'Set a password to protect student data';
+ $('l-pw2').hidden=!l?false:true;$('lBtn').textContent=l?'Unlock':'Save password';$('lForgot').hidden=!l;$('l-pw').focus()}
+$('lockForm').onsubmit=async e=>{e.preventDefault();const l=getLock(),p=$('l-pw').value;
+ if(!l){if(p.length<4)return $('lErr').textContent='Use at least 4 characters';
+  if(p!==$('l-pw2').value)return $('lErr').textContent='Passwords do not match';
+  const salt=Math.random().toString(36).slice(2);
+  try{localStorage.setItem(LK,JSON.stringify({salt,h:await hash(p,salt)}))}catch(x){return $('lErr').textContent='Could not save password'}
+  $('lock').hidden=true;return toast('Password saved')}
+ if(Date.now()<wait)return $('lErr').textContent='Too many tries. Wait '+Math.ceil((wait-Date.now())/1000)+' seconds';
+ if(await hash(p,l.salt)===l.h){fails=0;$('lock').hidden=true;render()}
+ else{if(++fails>=5){wait=Date.now()+30000;fails=0}$('lErr').textContent='Wrong password';$('l-pw').value=''}};
+$('lForgot').onclick=()=>{if(!confirm('There is no way to recover the password. You can erase ALL app data and start again. If you have a backup file you can restore it afterwards. Continue?'))return;
+ if(prompt('Type DELETE to erase all data')!=='DELETE')return;
+ try{localStorage.removeItem(LK);localStorage.removeItem(KEY)}catch(x){}location.reload()};
+$('pwChange').onclick=async()=>{const l=getLock(),n=$('pw-new').value;
+ if(!l||await hash($('pw-old').value,l.salt)!==l.h)return toast('Current password is wrong');
+ if(n.length<4)return toast('New password: min 4 characters');
+ const salt=Math.random().toString(36).slice(2);localStorage.setItem(LK,JSON.stringify({salt,h:await hash(n,salt)}));
+ $('pw-old').value=$('pw-new').value='';toast('Password changed')};
+$('lockNow').onclick=showLock;
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>120000)showLock()});
+showLock();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
