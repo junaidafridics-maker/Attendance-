@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f766e">
-<title>Student Attendance</title>
+<title>JA Attendance</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -35,7 +35,7 @@ small{color:#5d6f6c}
 .stats div{flex:1;background:#e2ecea;border-radius:8px;padding:8px}
 .stats b{display:block;font-size:24px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #c5d3d0}
-nav button{flex:1;background:none;color:#5d6f6c;border-radius:0;padding:16px 2px;font-size:13px}
+nav button{flex:1;background:none;color:#5d6f6c;border-radius:0;padding:16px 2px;font-size:12px}
 nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
 #reader{margin-top:10px}
 #msg{position:fixed;top:60px;left:12px;right:12px;background:#14201e;color:#fff;padding:14px;border-radius:10px;display:none;text-align:center;z-index:9}
@@ -49,13 +49,15 @@ nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
 .card .qr{width:28mm;margin:1mm auto 0}.card .qr img,.card .qr canvas{width:28mm!important;height:28mm!important}
 @media print{
  body{background:#fff;padding:0}header,nav,.noprint,#msg{display:none!important}
- section{display:none!important}#s-cards{display:block!important}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 #lock{position:fixed;inset:0;background:#0f766e;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
 #lock form{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:360px;text-align:center}
 #lock img{width:80px;height:80px;object-fit:contain;border-radius:50%}
 #lock h2{margin:8px 0}#lock .err{color:#b42318;min-height:20px;font-size:14px}
+#lock input{margin-top:8px}
+.rhead{display:flex;gap:10px;align-items:center}.rhead img{width:48px;height:48px;object-fit:contain}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #d5e1de;padding:5px 6px;text-align:left}th{background:#e2ecea}td.n{text-align:center}.low{color:#b42318;font-weight:700}
 #lock .lnk{background:none;color:#5d6f6c;font-weight:400;font-size:13px;text-decoration:underline;margin-top:8px}
 </style>
 </head>
@@ -67,6 +69,14 @@ nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
  <div class="err" id="lErr" role="alert"></div>
  <button class="wide" id="lBtn">Unlock</button>
  <button type="button" class="lnk" id="lForgot">Forgot password?</button>
+</form>
+<form id="resetForm" hidden autocomplete="off"><h2>Reset app password</h2><small>Admin only</small>
+ <input id="rs-user" placeholder="Admin username" autocapitalize="none" aria-label="Admin username">
+ <input id="rs-pw" type="password" placeholder="Admin password" aria-label="Admin password">
+ <input id="rs-new" type="password" placeholder="New app password" aria-label="New app password">
+ <input id="rs-new2" type="password" placeholder="Confirm new app password" aria-label="Confirm new app password">
+ <div class="err" id="rsErr" role="alert"></div>
+ <button class="wide">Reset app password</button><button type="button" class="lnk" id="rsBack">Back</button>
 </form></div>
 <header><img id="hLogo" alt="" hidden><span id="title">Student Attendance</span></header>
 <div id="msg" role="status"></div>
@@ -110,7 +120,28 @@ nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
  <div id="cards"></div>
 </section>
 
+<section id="s-rep">
+ <div class="box noprint"><h2>Monthly report</h2>
+  <label for="r-from">From date</label><input type="date" id="r-from">
+  <label for="r-to">To date</label><input type="date" id="r-to">
+  <label for="r-cls">Class</label><select id="r-cls"></select>
+  <div class="acts" style="margin-top:10px"><button class="alt" id="r-this">This month</button><button class="alt" id="r-last">Last month</button></div>
+  <button class="wide" id="r-go">Create report</button>
+  <small>Only days where you tapped Submit attendance are counted.</small>
+ </div>
+ <div id="r-out"></div>
+</section>
+
 <section id="s-set">
+<form class="box" id="gate" autocomplete="off">
+ <h2 id="gTitle">Admin login</h2><small id="gSub"></small>
+ <label for="g-user">Admin username</label><input id="g-user" autocomplete="username" autocapitalize="none">
+ <label for="g-pw">Password</label><input id="g-pw" type="password" autocomplete="current-password">
+ <div id="g2" hidden><label for="g-pw2">Confirm password</label><input id="g-pw2" type="password" autocomplete="new-password"></div>
+ <div id="gErr" role="alert" style="color:#b42318;min-height:20px;font-size:14px;margin-top:6px"></div>
+ <button class="wide" id="gBtn">Open settings</button>
+</form>
+<div id="setBody" hidden>
  <div class="box"><h2>Institute information</h2>
   <label for="c-logo">Logo</label><img id="logoView" alt="Institute logo"><input id="c-logo" type="file" accept="image/*">
   <button class="red wide" id="removeLogo">Remove logo</button>
@@ -130,10 +161,18 @@ nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
   <small>{name}, {date} and {school} are filled in automatically.</small>
   <button class="wide saveSet">Save settings</button>
  </div>
- <div class="box"><h2>Password</h2>
-  <input id="pw-old" type="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password">
-  <label for="pw-new">New password (min 4 characters)</label><input id="pw-new" type="password" autocomplete="new-password">
-  <button class="wide" id="pwChange">Change password</button>
+ <div class="box"><h2>Admin login</h2>
+  <small>Only the admin should know this. It opens Settings.</small>
+  <label for="a-user">Admin username</label><input id="a-user" autocapitalize="none">
+  <label for="a-pw">New admin password (min 6 characters)</label><input id="a-pw" type="password" autocomplete="new-password">
+  <label for="a-pw2">Confirm new admin password</label><input id="a-pw2" type="password" autocomplete="new-password">
+  <button class="wide" id="adminSave">Change admin login</button>
+ </div>
+ <div class="box"><h2>App login password (teachers)</h2>
+  <small>The password teachers type to open the app.</small>
+  <label for="p-new">New app password (min 4 characters)</label><input id="p-new" type="password" autocomplete="new-password">
+  <label for="p-new2">Confirm new app password</label><input id="p-new2" type="password" autocomplete="new-password">
+  <button class="wide" id="appPwSave">Set app password</button>
   <button class="alt wide" id="lockNow">Lock app now</button>
  </div>
  <div class="box"><h2>Backup</h2>
@@ -141,11 +180,12 @@ nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
   <button class="wide" id="backupBtn">Download backup</button>
   <label for="restore">Restore from backup</label><input type="file" id="restore" accept=".json">
  </div>
+</div>
 </section>
 </main>
 <nav>
  <button data-s="att" class="on">Attendance</button><button data-s="stu">Students</button>
- <button data-s="cards">ID Cards</button><button data-s="set">Settings</button>
+ <button data-s="cards">ID Cards</button><button data-s="rep">Reports</button><button data-s="set">Settings</button>
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -249,7 +289,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const v=k=>$('f-'+k).value.trim(
  const photo=await readPhoto($('f-photo').files[0]);
  const old=db.students.find(x=>x.id===editing);const before=JSON.stringify(db.students);
  if(old){Object.assign(old,s);if(photo)old.photo=photo}
- else db.students.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...s,photo});
+ else db.students.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...s,photo,joined:today()});
  if(!save()){db.students=JSON.parse(before);return}
  e.target.reset();render();toast('Student saved')};
 $('form').onreset=()=>{editing=null;$('formTitle').textContent='Register student'};
@@ -262,7 +302,7 @@ $('stuList').onclick=e=>{const ed=e.target.dataset.edit,del=e.target.dataset.del
 document.querySelector('nav').onclick=e=>{const k=e.target.dataset.s;if(!k)return;stopScan();
  document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id==='s-'+k));
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===e.target));
- if(k==='cards')renderCards();else render();scrollTo(0,0)};
+ if(k==='cards')renderCards();else render();if(k==='set')openGate();else lockSettings();if(k==='rep')repInit();scrollTo(0,0)};
 
 const fields=['school','address','phone','email','admin','code','pm','am'];
 const okLogo=()=>db.set.logo==='logo.jpg'||/^data:image\//.test(db.set.logo)?db.set.logo:'';
@@ -294,7 +334,7 @@ async function hash(pw,salt){const d=new TextEncoder().encode(salt+':'+pw);
  let a=5381;for(const c of d)a=((a<<5)+a+c)>>>0;return 'x'+a}
 const getLock=()=>{try{return JSON.parse(localStorage.getItem(LK))}catch(e){return null}};
 let fails=0,wait=0;
-function showLock(){stopScan();const l=getLock(),L=okLogo();$('lLogo').hidden=!L;if(L)$('lLogo').src=L;
+function showLock(){stopScan();lockSettings();$('lockForm').hidden=false;$('resetForm').hidden=true;const l=getLock(),L=okLogo();$('lLogo').hidden=!L;if(L)$('lLogo').src=L;
  $('lock').hidden=false;$('l-pw').value='';$('l-pw2').value='';$('lErr').textContent='';
  $('lTitle').textContent=l?(db.set.school||'Attendance'):'Create a password';
  $('lSub').textContent=l?'Enter password to open':'Set a password to protect student data';
@@ -308,16 +348,81 @@ $('lockForm').onsubmit=async e=>{e.preventDefault();const l=getLock(),p=$('l-pw'
  if(Date.now()<wait)return $('lErr').textContent='Too many tries. Wait '+Math.ceil((wait-Date.now())/1000)+' seconds';
  if(await hash(p,l.salt)===l.h){fails=0;$('lock').hidden=true;render()}
  else{if(++fails>=5){wait=Date.now()+30000;fails=0}$('lErr').textContent='Wrong password';$('l-pw').value=''}};
-$('lForgot').onclick=()=>{if(!confirm('There is no way to recover the password. You can erase ALL app data and start again. If you have a backup file you can restore it afterwards. Continue?'))return;
- if(prompt('Type DELETE to erase all data')!=='DELETE')return;
- try{localStorage.removeItem(LK);localStorage.removeItem(KEY)}catch(x){}location.reload()};
-$('pwChange').onclick=async()=>{const l=getLock(),n=$('pw-new').value;
- if(!l||await hash($('pw-old').value,l.salt)!==l.h)return toast('Current password is wrong');
- if(n.length<4)return toast('New password: min 4 characters');
- const salt=Math.random().toString(36).slice(2);localStorage.setItem(LK,JSON.stringify({salt,h:await hash(n,salt)}));
- $('pw-old').value=$('pw-new').value='';toast('Password changed')};
 $('lockNow').onclick=showLock;
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>120000)showLock()});
+
+// ---- admin login for Settings ----
+const AK='attendance-admin-v1';
+const getAdmin=()=>{try{return JSON.parse(localStorage.getItem(AK))}catch(e){return null}};
+let gFails=0,gWait=0,adminOK=false;
+const gErr=t=>$('gErr').textContent=t;
+function lockSettings(){adminOK=false;$('setBody').hidden=true;$('gate').hidden=false;['g-user','g-pw','g-pw2','a-pw','a-pw2','p-new','p-new2'].forEach(i=>$(i).value='');gErr('')}
+function openGate(){lockSettings();const a=getAdmin();
+ $('gTitle').textContent=a?'Admin login':'Create admin login';
+ $('gSub').textContent=a?'Settings are for the admin only.':'Choose an admin username and password. Only you should know them.';
+ $('g2').hidden=!!a;$('gBtn').textContent=a?'Open settings':'Create admin login';$('g-user').focus()}
+function openSettings(){adminOK=true;$('gate').hidden=true;$('setBody').hidden=false;$('a-user').value=getAdmin().user;loadSet();scrollTo(0,0)}
+async function checkAdmin(u,p){const a=getAdmin();return !!a&&u.trim().toLowerCase()===a.user&&await hash(p,a.salt)===a.h}
+async function saveAdmin(u,p){const salt=Math.random().toString(36).slice(2);
+ try{localStorage.setItem(AK,JSON.stringify({user:u.trim().toLowerCase(),salt,h:await hash(p,salt)}));return true}catch(e){return false}}
+$('gate').onsubmit=async e=>{e.preventDefault();const u=$('g-user').value,p=$('g-pw').value;
+ if(!getAdmin()){if(u.trim().length<3)return gErr('Username: at least 3 characters');
+  if(p.length<6)return gErr('Password: at least 6 characters');
+  if(p!==$('g-pw2').value)return gErr('Passwords do not match');
+  if(!await saveAdmin(u,p))return gErr('Could not save');toast('Admin login created');return openSettings()}
+ if(Date.now()<gWait)return gErr('Too many tries. Wait '+Math.ceil((gWait-Date.now())/1000)+' seconds');
+ if(await checkAdmin(u,p)){gFails=0;openSettings()}else{if(++gFails>=5){gWait=Date.now()+30000;gFails=0}gErr('Wrong username or password');$('g-pw').value=''}};
+$('adminSave').onclick=async()=>{if(!adminOK)return;const u=$('a-user').value,p=$('a-pw').value;
+ if(u.trim().length<3)return toast('Username: at least 3 characters');if(p.length<6)return toast('Password: at least 6 characters');
+ if(p!==$('a-pw2').value)return toast('Passwords do not match');
+ if(await saveAdmin(u,p)){$('a-pw').value=$('a-pw2').value='';toast('Admin login changed')}else toast('Could not save')};
+$('appPwSave').onclick=async()=>{if(!adminOK)return;const n=$('p-new').value;
+ if(n.length<4)return toast('App password: at least 4 characters');if(n!==$('p-new2').value)return toast('Passwords do not match');
+ const salt=Math.random().toString(36).slice(2);try{localStorage.setItem(LK,JSON.stringify({salt,h:await hash(n,salt)}))}catch(e){return toast('Could not save')}
+ $('p-new').value=$('p-new2').value='';toast('App password changed')};
+// forgot app password: only the admin can reset it
+$('lForgot').onclick=()=>{if(getAdmin()){$('lockForm').hidden=true;$('resetForm').hidden=false;$('rsErr').textContent='';$('rs-user').focus();return}
+ if(!confirm('No admin login exists. The only way back in is to ERASE ALL app data. Continue?'))return;
+ if(prompt('Type DELETE to erase all data')!=='DELETE')return;
+ try{localStorage.removeItem(LK);localStorage.removeItem(KEY)}catch(x){}location.reload()};
+$('rsBack').onclick=()=>{$('resetForm').hidden=true;$('lockForm').hidden=false};
+$('resetForm').onsubmit=async e=>{e.preventDefault();const err=t=>$('rsErr').textContent=t,n=$('rs-new').value;
+ if(Date.now()<gWait)return err('Too many tries. Wait '+Math.ceil((gWait-Date.now())/1000)+' seconds');
+ if(!await checkAdmin($('rs-user').value,$('rs-pw').value)){if(++gFails>=5){gWait=Date.now()+30000;gFails=0}return err('Wrong admin username or password')}
+ if(n.length<4)return err('New password: at least 4 characters');if(n!==$('rs-new2').value)return err('Passwords do not match');
+ const salt=Math.random().toString(36).slice(2);localStorage.setItem(LK,JSON.stringify({salt,h:await hash(n,salt)}));
+ gFails=0;['rs-user','rs-pw','rs-new','rs-new2'].forEach(i=>$(i).value='');$('lock').hidden=true;render();toast('App password reset')};
+
+// ---- monthly report ----
+const ymd=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const dmy=d=>d.split('-').reverse().join('/');
+const csvq=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+let report=null;
+function repInit(){classOptions($('r-cls'));if(!$('r-from').value){$('r-this').click()}}
+$('r-this').onclick=()=>{const n=new Date();$('r-from').value=ymd(new Date(n.getFullYear(),n.getMonth(),1));$('r-to').value=today()};
+$('r-last').onclick=()=>{const n=new Date();$('r-from').value=ymd(new Date(n.getFullYear(),n.getMonth()-1,1));$('r-to').value=ymd(new Date(n.getFullYear(),n.getMonth(),0))};
+$('r-go').onclick=()=>{const from=$('r-from').value,to=$('r-to').value,c=$('r-cls').value;
+ if(!from||!to)return toast('Choose both dates');if(from>to)return toast('"From" date must be before "To" date');
+ const days=Object.keys(db.att).filter(d=>d>=from&&d<=to&&Object.values(db.att[d].done||{}).some(Boolean)).sort();
+ const rows=inClass(c).map(s=>{let p=0,a=0;const ad=[];
+  for(const d of days){const x=db.att[d];if(!((x.done||{})['*']||(x.done||{})[s.cls]))continue;if(s.joined&&d<s.joined)continue;
+   if((x.p||{})[s.id])p++;else{a++;ad.push(d.slice(8)+'/'+d.slice(5,7))}}
+  const t=p+a;return{s,p,a,t,pct:t?Math.round(p*100/t):null,ad:ad.join(', ')}});
+ report={from,to,c,rows,days:days.length};drawReport()};
+function drawReport(){const{from,to,c,rows,days}=report,L=okLogo();
+ const P=rows.reduce((a,r)=>a+r.p,0),T=rows.reduce((a,r)=>a+r.t,0);
+ const body=days?`<div style="overflow-x:auto"><table><tr><th>Roll</th><th>Name</th><th>Class</th><th>Present</th><th>Absent</th><th>Days</th><th>%</th><th>Absent dates</th></tr>`+
+  rows.map(r=>`<tr><td>${esc(r.s.roll)}</td><td>${esc(r.s.name)}</td><td>${esc(r.s.cls)}</td><td class="n">${r.p}</td><td class="n">${r.a}</td><td class="n">${r.t}</td><td class="n ${r.pct!==null&&r.pct<75?'low':''}">${r.pct===null?'-':r.pct+'%'}</td><td>${esc(r.ad)}</td></tr>`).join('')+'</table></div>'
+  :'<p>No submitted attendance found in these dates.</p>';
+ $('r-out').innerHTML=`<div class="box"><div class="rhead">${L?`<img alt="" src="${esc(L)}">`:''}<div><b>${esc(db.set.school)}</b><br>Attendance report<br><small>${dmy(from)} to ${dmy(to)} · ${c==='*'?'All classes':'Class '+esc(c)}</small></div></div>
+ <div class="stats" style="margin:10px 0"><div>Students<b>${rows.length}</b></div><div>Days recorded<b>${days}</b></div><div>Average<b>${T?Math.round(P*100/T):0}%</b></div></div>${body}
+ <div class="acts noprint" style="margin-top:10px"><button id="r-csv">Download (Excel)</button><button class="alt" id="r-print">Print / Save as PDF</button></div></div>`}
+$('r-out').onclick=e=>{if(!report)return;
+ if(e.target.id==='r-print')print();
+ if(e.target.id==='r-csv'){const R=[[db.set.school],['Attendance report',dmy(report.from)+' to '+dmy(report.to),report.c==='*'?'All classes':'Class '+report.c],[],
+  ['Roll','Name','Class','Present','Absent','Days recorded','Attendance %','Absent dates'],
+  ...report.rows.map(r=>[r.s.roll,r.s.name,r.s.cls,r.p,r.a,r.t,r.pct===null?'':r.pct,r.ad])];
+  download('attendance-report-'+report.from+'-to-'+report.to+'.csv','﻿'+R.map(r=>r.map(csvq).join(',')).join('\n'),'text/csv')}};
 showLock();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

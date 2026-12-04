@@ -1,18 +1,12 @@
-STUDENT ATTENDANCE APP (free version)
+JA ATTENDANCE APP
 
-INSTALL
-1. Unzip this folder.
-2. Upload all files to a free HTTPS host, e.g. Netlify Drop (app.netlify.com/drop) or GitHub Pages.
-3. Open the link on your phone in Chrome (internet needed the first time).
-4. Chrome menu > "Install app" or "Add to Home screen". iPhone: Safari > Share > Add to Home Screen.
-Opening index.html directly from phone storage will not allow camera/install.
+UPDATE ON GITHUB (phone)
+1. Unzip this file in the Files app.
+2. GitHub > your "attendance" repository > Add file > Upload files.
+3. Select ALL files (8). Same names will be replaced.
+4. Commit changes. Wait 2 minutes.
+5. Open the app twice (close and reopen) to load the new version.
 
-USE
-1. Settings: school name, admin WhatsApp number.
-2. Students: register each student.
-3. ID Cards: Print / Save as PDF (use 100% scale).
-4. Attendance: Start scanning, then Submit, then tap the Parent/Student buttons and press Send in WhatsApp.
-
-IMPORTANT
-- Data is saved only on one phone (no sync between phones). Download backups often.
-- The green tick means you opened WhatsApp, not that the message was delivered.
+FIRST USE ON EACH PHONE
+1. Admin opens Settings first and creates the admin username and password.
+2. Admin sets the app password for teachers (Settings > App login password).
