@@ -21,7 +21,7 @@ section{display:none}section.on{display:block}
 h2{font-size:16px;margin:0 0 10px}
 label{display:block;font-size:13px;margin:8px 0 3px;color:#4b5d5a}
 input.sr,label.sr{position:absolute;left:-9999px}
-input,select{width:100%;padding:11px;border:1px solid #c5d3d0;border-radius:8px;font-size:16px;background:#fff;color:#14201e}
+input,select,textarea{width:100%;padding:11px;border:1px solid #c5d3d0;border-radius:8px;font-size:16px;background:#fff;color:#14201e}
 button,.btn{display:inline-block;border:0;border-radius:8px;padding:11px 14px;font-size:15px;font-weight:600;background:#0f766e;color:#fff;cursor:pointer;text-decoration:none}
 button.alt{background:#e2ecea;color:#14201e}button.red{background:#b42318}
 .wide{width:100%;margin-top:10px}
@@ -156,9 +156,11 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid 
  <div class="box"><h2>WhatsApp settings</h2>
   <label for="c-admin">Admin WhatsApp number</label><input id="c-admin" type="tel">
   <label for="c-code">Country code</label><input id="c-code" inputmode="numeric">
-  <label for="c-pm">Present message</label><input id="c-pm">
-  <label for="c-am">Absent message</label><input id="c-am">
-  <small>{name}, {date} and {school} are filled in automatically.</small>
+  <label for="c-pm">Parent: present message</label><textarea id="c-pm" rows="3"></textarea>
+  <label for="c-am">Parent: absent message</label><textarea id="c-am" rows="3"></textarea>
+  <label for="c-spm">Student: present message</label><textarea id="c-spm" rows="3"></textarea>
+  <label for="c-sam">Student: absent message</label><textarea id="c-sam" rows="3"></textarea>
+  <small>Filled in automatically: {name} {date} {school} {roll} {class}</small>
   <button class="wide saveSet">Save settings</button>
  </div>
  <div class="box"><h2>Admin login</h2>
@@ -195,7 +197,9 @@ const KEY='attendance-v1';
 const $=id=>document.getElementById(id);
 const blank=()=>({students:[],att:{},set:{school:'Microsoft Institute of Information Technology and Medical Science',address:'',phone:'',email:'',logo:'logo.jpg',admin:'',code:'92',
  pm:'Dear parent, {name} is present today ({date}). - {school}',
- am:'Dear parent, {name} is absent today ({date}). Please tell us the reason. - {school}'}});
+ am:'Dear parent, {name} is absent today ({date}). Please tell us the reason. - {school}',
+ spm:'Dear {name}, you are marked present today ({date}). - {school}',
+ sam:'Dear {name}, you are absent today ({date}). Why are you absent? Please tell us the reason. - {school}'}});
 let db=blank();
 function upgrade(){db.set={...blank().set,...db.set};if(db.set.school==='My School')db.set.school='Microsoft Institute of Information Technology and Medical Science'}
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.students){db=s;upgrade()}}catch(e){}
@@ -210,7 +214,7 @@ const inClass=c=>db.students.filter(s=>c==='*'||s.cls===c).sort((a,b)=>a.cls.loc
 const isDone=c=>!!(day().done[c]||day().done['*']);
 function phone(n){let d=String(n||'').replace(/\D/g,'');if(d.startsWith('00'))return d.slice(2);if(d.startsWith('0'))return db.set.code+d.slice(1);return d}
 const wa=(n,t)=>'https://wa.me/'+phone(n)+'?text='+encodeURIComponent(t);
-const fill=(t,s)=>t.replaceAll('{name}',s.name).replaceAll('{date}',$('date').value).replaceAll('{school}',db.set.school);
+const fill=(t,s)=>t.replaceAll('{name}',s.name).replaceAll('{date}',$('date').value).replaceAll('{school}',db.set.school).replaceAll('{roll}',s.roll).replaceAll('{class}',s.cls);
 
 function classOptions(sel){const old=sel.value||'*';const list=[...new Set(db.students.map(s=>s.cls))].sort();
  sel.innerHTML='<option value="*">All classes</option>'+list.map(c=>`<option>${esc(c)}</option>`).join('');
@@ -228,7 +232,7 @@ function renderAtt(){
   if(done){const tpl=p?db.set.pm:db.set.am;
    for(const [k,label,n] of [['pp','Parent',s.pp],['sp','Student',s.sp]]){if(!n)continue;
     const key=s.id+k+(p?'P':'A');
-    const text=k==='sp'?fill(tpl.replace('Dear parent, {name} is','Dear {name}, you are'),s):fill(tpl,s);
+    const text=fill(k==='sp'?(p?db.set.spm:db.set.sam):(p?db.set.pm:db.set.am),s);
     b+=`<a class="btn wa ${d.sent[key]?'sent':''}" data-key="${esc(key)}" href="${esc(wa(n,text))}" target="_blank" rel="noopener">${d.sent[key]?'✓ ':''}${label}</a>`}}
   b+=`<button class="${p?'':'alt'}" data-mark="${esc(s.id)}">${p?'Present ✓':done?'Absent':'Mark present'}</button>`;
   return `<div class="row"><div><b>${esc(s.name)}</b><br><small>Roll ${esc(s.roll)} · ${esc(s.cls)}</small></div><div class="acts">${b}</div></div>`}).join('')||'<small>No students yet. Add them in the Students tab.</small>';
@@ -304,7 +308,7 @@ document.querySelector('nav').onclick=e=>{const k=e.target.dataset.s;if(!k)retur
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===e.target));
  if(k==='cards')renderCards();else render();if(k==='set')openGate();else lockSettings();if(k==='rep')repInit();scrollTo(0,0)};
 
-const fields=['school','address','phone','email','admin','code','pm','am'];
+const fields=['school','address','phone','email','admin','code','pm','am','spm','sam'];
 const okLogo=()=>db.set.logo==='logo.jpg'||/^data:image\//.test(db.set.logo)?db.set.logo:'';
 function showLogo(){const l=okLogo();for(const id of ['hLogo','logoView']){$(id).hidden=!l;if(l)$(id).src=l}$('removeLogo').hidden=!l}
 const loadSet=()=>{fields.forEach(k=>$('c-'+k).value=db.set[k]||'');showLogo()};
