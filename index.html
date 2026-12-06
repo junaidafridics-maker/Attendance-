@@ -58,10 +58,25 @@ nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
 #lock input{margin-top:8px}
 .rhead{display:flex;gap:10px;align-items:center}.rhead img{width:48px;height:48px;object-fit:contain}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #d5e1de;padding:5px 6px;text-align:left}th{background:#e2ecea}td.n{text-align:center}.low{color:#b42318;font-weight:700}
+#act{position:fixed;inset:0;background:#0f766e;z-index:120;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#act form{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:360px;text-align:center}
+#act img{width:70px;height:70px;object-fit:contain;border-radius:50%}#act h2{margin:6px 0}
+.devid{font:700 24px ui-monospace,monospace;letter-spacing:1px;margin:12px 0;user-select:all}
+#act textarea{margin-top:10px}#act .btn{margin-top:8px;display:block}
 #lock .lnk{background:none;color:#5d6f6c;font-weight:400;font-size:13px;text-decoration:underline;margin-top:8px}
 </style>
 </head>
 <body>
+<div id="act" hidden><form id="actForm" autocomplete="off">
+ <img id="aLogo" alt="" hidden><h2>Approval needed</h2>
+ <small>This app works only on phones approved by the admin. Send this Device ID to the admin and ask for an activation code.</small>
+ <div class="devid" id="devId"></div>
+ <button type="button" class="alt wide" id="copyId">Copy Device ID</button>
+ <a class="btn wa" id="sendId" target="_blank" rel="noopener">Send Device ID on WhatsApp</a>
+ <label for="a-code">Activation code from the admin</label><textarea id="a-code" rows="3" placeholder="Paste the code here"></textarea>
+ <div class="err" id="aErr" role="alert" style="color:#b42318;min-height:20px;font-size:14px"></div>
+ <button class="wide">Activate</button>
+</form></div>
 <div id="lock"><form id="lockForm" autocomplete="off">
  <img id="lLogo" alt="" hidden><h2 id="lTitle">Enter password</h2><small id="lSub"></small>
  <label for="l-pw" class="sr">Password</label><input id="l-pw" type="password" placeholder="Password" autocomplete="current-password">
@@ -87,6 +102,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid 
   <label for="date">Date</label><input type="date" id="date">
   <label for="cls">Class</label><select id="cls"></select>
   <button class="wide" id="scanBtn">Start scanning</button>
+  <button class="alt wide" id="flipBtn"></button>
   <div id="reader"></div>
  </div>
  <div class="box"><div class="stats">
@@ -265,10 +281,15 @@ function onScan(text){const id=text.startsWith('ATT:')?text.slice(4):'';const no
  if(navigator.vibrate)navigator.vibrate(150);toast('✓ '+s.name+' present')}
 
 async function stopScan(){if(scanner){const s=scanner;scanner=null;try{await s.stop();s.clear()}catch(e){}}$('scanBtn').textContent='Start scanning'}
+let cam='environment';try{if(localStorage.getItem('attendance-cam')==='user')cam='user'}catch(e){}
+const camLabel=()=>$('flipBtn').textContent=cam==='user'?'Camera: FRONT (tap to switch to back)':'Camera: BACK (tap to switch to front)';
+camLabel();
+$('flipBtn').onclick=async()=>{cam=cam==='user'?'environment':'user';try{localStorage.setItem('attendance-cam',cam)}catch(e){}camLabel();
+ if(scanner){await stopScan();$('scanBtn').click()}};
 $('scanBtn').onclick=async()=>{if(scanner)return stopScan();
  if(!window.Html5Qrcode)return toast('Scanner not loaded. Connect to the internet and reopen.');
  scanner=new Html5Qrcode('reader');$('scanBtn').textContent='Stop scanning';
- try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:220,height:220}},onScan)}
+ try{await scanner.start({facingMode:cam},{fps:10,qrbox:{width:220,height:220}},onScan)}
  catch(e){scanner=null;$('scanBtn').textContent='Start scanning';toast('Camera not available. Allow camera access and open the app over https.')}};
 
 $('submitBtn').onclick=()=>{const c=$('cls').value,d=day();if(!inClass(c).length)return toast('No students');
@@ -427,7 +448,27 @@ $('r-out').onclick=e=>{if(!report)return;
   ['Roll','Name','Class','Present','Absent','Days recorded','Attendance %','Absent dates'],
   ...report.rows.map(r=>[r.s.roll,r.s.name,r.s.cls,r.p,r.a,r.t,r.pct===null?'':r.pct,r.ad])];
   download('attendance-report-'+report.from+'-to-'+report.to+'.csv','﻿'+R.map(r=>r.map(csvq).join(',')).join('\n'),'text/csv')}};
-showLock();
+
+// ---- phone approval (activation code from the admin) ----
+const PUB={"kty": "EC", "crv": "P-256", "x": "-O8_ykAvHfL5Cupuyl-SToJ5H9YOb7HEpvCot2sK-NA", "y": "EggKLIHDZ4KpGu0cMK_s5SxQh1buGXuJJIfEcb7wl4k"};
+const DK='attendance-dev-v1',CK='attendance-act-v1';
+function devId(){let v=null;try{v=localStorage.getItem(DK)}catch(e){}
+ if(!/^[0-9A-F]{12}$/.test(v||'')){v=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();try{localStorage.setItem(DK,v)}catch(e){}}
+ return v}
+const fmtId=v=>v.match(/.{4}/g).join('-');
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function codeOK(code){try{if(!code||!(window.crypto&&crypto.subtle))return false;
+ const k=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,b64d(code),new TextEncoder().encode('JA-ATT:'+devId()))}catch(e){return false}}
+async function actCheck(){let c='';try{c=localStorage.getItem(CK)||''}catch(e){}
+ const ok=await codeOK(c);showLock();if(ok)return;
+ const id=fmtId(devId());$('devId').textContent=id;$('sendId').href='https://wa.me/?text='+encodeURIComponent('JA Attendance activation request. Device ID: '+id);
+ const L=okLogo();$('aLogo').hidden=!L;if(L)$('aLogo').src=L;$('act').hidden=false}
+$('actForm').onsubmit=async e=>{e.preventDefault();const c=$('a-code').value.replace(/\s/g,'');
+ if(await codeOK(c)){try{localStorage.setItem(CK,c)}catch(x){return $('aErr').textContent='Could not save the code'}$('aErr').textContent='';$('act').hidden=true;toast('Phone activated')}
+ else $('aErr').textContent='This code does not match this phone. Check the Device ID and the code.'};
+$('copyId').onclick=async()=>{try{await navigator.clipboard.writeText(fmtId(devId()));toast('Device ID copied')}catch(e){toast('Select the ID and copy it')}};
+actCheck();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
