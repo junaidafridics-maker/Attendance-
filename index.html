@@ -72,7 +72,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid 
  <small>This app works only on phones approved by the admin. Send this Device ID to the admin and ask for an activation code.</small>
  <div class="devid" id="devId"></div>
  <button type="button" class="alt wide" id="copyId">Copy Device ID</button>
- <a class="btn wa" id="sendId" target="_blank" rel="noopener">Send Device ID on WhatsApp</a>
+ <a class="btn wa" id="sendId" target="_blank" rel="noopener">Send Device ID to admin on WhatsApp</a>
  <label for="a-code">Activation code from the admin</label><textarea id="a-code" rows="3" placeholder="Paste the code here"></textarea>
  <div class="err" id="aErr" role="alert" style="color:#b42318;min-height:20px;font-size:14px"></div>
  <button class="wide">Activate</button>
@@ -462,7 +462,7 @@ async function codeOK(code){try{if(!code||!(window.crypto&&crypto.subtle))return
  return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,b64d(code),new TextEncoder().encode('JA-ATT:'+devId()))}catch(e){return false}}
 async function actCheck(){let c='';try{c=localStorage.getItem(CK)||''}catch(e){}
  const ok=await codeOK(c);showLock();if(ok)return;
- const id=fmtId(devId());$('devId').textContent=id;$('sendId').href='https://wa.me/?text='+encodeURIComponent('JA Attendance activation request. Device ID: '+id);
+ const id=fmtId(devId());$('devId').textContent=id;$('sendId').href='https://wa.me/923344000168?text='+encodeURIComponent('JA Attendance activation request. Device ID: '+id);
  const L=okLogo();$('aLogo').hidden=!L;if(L)$('aLogo').src=L;$('act').hidden=false}
 $('actForm').onsubmit=async e=>{e.preventDefault();const c=$('a-code').value.replace(/\s/g,'');
  if(await codeOK(c)){try{localStorage.setItem(CK,c)}catch(x){return $('aErr').textContent='Could not save the code'}$('aErr').textContent='';$('act').hidden=true;toast('Phone activated')}
