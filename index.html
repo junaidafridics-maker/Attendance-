@@ -63,6 +63,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid 
 #act img{width:70px;height:70px;object-fit:contain;border-radius:50%}#act h2{margin:6px 0}
 .devid{font:700 24px ui-monospace,monospace;letter-spacing:1px;margin:12px 0;user-select:all}
 #act textarea{margin-top:10px}#act .btn{margin-top:8px;display:block}
+#pPrev{width:72px;height:80px;object-fit:cover;border-radius:8px;display:block;margin-top:8px}
 #lock .lnk{background:none;color:#5d6f6c;font-weight:400;font-size:13px;text-decoration:underline;margin-top:8px}
 </style>
 </head>
@@ -123,7 +124,11 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid 
   <label for="f-cls">Class *</label><input id="f-cls" required>
   <label for="f-sp">Student WhatsApp (optional)</label><input id="f-sp" type="tel" placeholder="03001234567">
   <label for="f-pp">Parent WhatsApp *</label><input id="f-pp" type="tel" required placeholder="03001234567">
-  <label for="f-photo">Photo (optional)</label><input id="f-photo" type="file" accept="image/*">
+  <label>Photo (optional)</label>
+  <div class="acts"><button type="button" class="alt" id="pickBtn">Choose a file</button><button type="button" class="alt" id="camBtn">Take a photo</button></div>
+  <input id="f-photo" type="file" accept="image/*" hidden aria-label="Choose photo file">
+  <input id="f-photo-cam" type="file" accept="image/*" capture="environment" hidden aria-label="Take photo">
+  <img id="pPrev" alt="Photo preview" hidden><small id="pName"></small>
   <button class="wide">Save student</button>
   <button type="reset" class="alt wide">Clear</button>
  </form>
@@ -301,6 +306,12 @@ $('attList').onclick=e=>{const a=e.target.closest('[data-key]');if(a){day().sent
  const b=e.target.closest('[data-mark]');if(!b)return;const d=day(),id=b.dataset.mark;
  if(d.p[id])delete d.p[id];else d.p[id]=new Date().toLocaleTimeString();save();renderAtt()};
 
+let photoFile=null,photoUrl='';
+function setPhoto(f,other){photoFile=f||null;if(other)other.value='';if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=''}
+ const im=$('pPrev');if(f){photoUrl=URL.createObjectURL(f);im.src=photoUrl;im.hidden=false;$('pName').textContent=f.name||'Photo taken'}else{im.hidden=true;im.removeAttribute('src');$('pName').textContent=''}}
+$('pickBtn').onclick=()=>$('f-photo').click();$('camBtn').onclick=()=>$('f-photo-cam').click();
+$('f-photo').onchange=e=>setPhoto(e.target.files[0],$('f-photo-cam'));
+$('f-photo-cam').onchange=e=>setPhoto(e.target.files[0],$('f-photo'));
 function readPhoto(file){return new Promise(res=>{if(!file)return res('');const img=new Image(),u=URL.createObjectURL(file);
  img.onload=()=>{const c=document.createElement('canvas');c.width=180;c.height=200;const k=Math.max(180/img.width,200/img.height),w=img.width*k,h=img.height*k;
   c.getContext('2d').drawImage(img,(180-w)/2,(200-h)/2,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.7))};
@@ -311,17 +322,17 @@ $('form').onsubmit=async e=>{e.preventDefault();const v=k=>$('f-'+k).value.trim(
  if(!s.name||!s.roll||!s.cls)return toast('Fill all required fields');
  if(phone(s.pp).length<10||(s.sp&&phone(s.sp).length<10))return toast('Check the WhatsApp number');
  if(db.students.some(x=>x.id!==editing&&x.roll===s.roll&&x.cls===s.cls))return toast('This roll number already exists in this class');
- const photo=await readPhoto($('f-photo').files[0]);
+ const photo=await readPhoto(photoFile);
  const old=db.students.find(x=>x.id===editing);const before=JSON.stringify(db.students);
  if(old){Object.assign(old,s);if(photo)old.photo=photo}
  else db.students.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...s,photo,joined:today()});
  if(!save()){db.students=JSON.parse(before);return}
  e.target.reset();render();toast('Student saved')};
-$('form').onreset=()=>{editing=null;$('formTitle').textContent='Register student'};
+$('form').onreset=()=>{editing=null;$('formTitle').textContent='Register student';setPhoto(null,null);$('f-photo').value='';$('f-photo-cam').value=''};
 
 $('stuList').onclick=e=>{const ed=e.target.dataset.edit,del=e.target.dataset.del;
  if(ed){const s=db.students.find(x=>x.id===ed);$('form').reset();editing=ed;
-  for(const k of ['name','roll','cls','sp','pp'])$('f-'+k).value=s[k]||'';$('formTitle').textContent='Edit student';scrollTo(0,0)}
+  for(const k of ['name','roll','cls','sp','pp'])$('f-'+k).value=s[k]||'';$('formTitle').textContent='Edit student';if(/^data:image\//.test(s.photo||'')){$('pPrev').src=s.photo;$('pPrev').hidden=false;$('pName').textContent='Current photo. Choose or take a new one to replace it.'}scrollTo(0,0)}
  if(del&&confirm('Delete this student?')){db.students=db.students.filter(x=>x.id!==del);if(editing===del)$('form').reset();save();render()}};
 
 document.querySelector('nav').onclick=e=>{const k=e.target.dataset.s;if(!k)return;stopScan();
