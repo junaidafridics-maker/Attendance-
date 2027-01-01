@@ -38,8 +38,6 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-t
 nav button{flex:1;background:none;color:#5d6f6c;border-radius:0;padding:16px 2px;font-size:12px}
 nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
 #reader{margin-top:10px}
-#cards{page:cardpage}
-@page cardpage{size:A4 landscape;margin:8mm}
 .card{width:4.5in;height:3.5in;box-sizing:border-box;background:#fff;color:#111;border:1.5px solid #0f766e;border-radius:.14in;overflow:hidden;display:flex;flex-direction:column;break-inside:avoid;page-break-inside:avoid;position:relative;font-size:11px}
 .card .top{background:#0f766e;color:#fff;height:.62in;display:flex;align-items:center;gap:.1in;padding:0 .14in;flex:none}
 .card .top img{width:.46in;height:.46in;border-radius:50%;background:#fff;object-fit:contain;flex:none}
@@ -54,11 +52,12 @@ nav button.on{color:#0f766e;box-shadow:inset 0 3px #0f766e}
 .card .qr{width:1.4in;height:1.4in;margin:0 auto}.card .qr img,.card .qr canvas{width:1.4in!important;height:1.4in!important}
 .card .r small{display:block;font-size:8px;color:#566966;margin-top:2px}
 .card .info{flex:none;border-top:1px solid #cfe0dd;margin:0 .14in;padding:.05in 0;font-size:8px;line-height:1.25;color:#333;text-align:center;min-height:.3in;overflow-wrap:anywhere}
+.card .pick{position:absolute;right:.14in;bottom:.42in;display:flex;align-items:center;gap:6px;font-size:13px;color:#111;margin:0}.card .pick input{width:24px;height:24px;margin:0;accent-color:#0f766e}
 .card .one{position:absolute;left:.14in;bottom:.42in;padding:6px 10px;font-size:12px}
 @media screen{.card{zoom:.8}}
 #cardSearch{margin-bottom:8px}
 body.printone .card:not(.only){display:none!important}
-@media print{main{max-width:none!important;padding:0!important}#s-cards .box{display:none}.card .one{display:none}#cards{display:flex;flex-wrap:wrap;gap:.2in .2in;justify-content:center}}
+@media print{.card .pick{display:none}main{max-width:none!important;padding:0!important}#s-cards .box{display:none}.card .one{display:none}#cards{display:flex;flex-wrap:wrap;gap:.2in .2in;justify-content:center}}
 .pill{display:inline-block;background:#fde68a;color:#5b4300;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:600}
 
 #msg{position:fixed;top:60px;left:12px;right:12px;background:#14201e;color:#fff;padding:14px;border-radius:10px;display:none;text-align:center;z-index:9}
@@ -162,7 +161,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid 
 
 <section id="s-cards">
  <div class="box noprint"><label for="cardSearch">Search student (name or roll number)</label><input id="cardSearch" placeholder="Type to find a card" autocomplete="off"><label for="cardCls">Class</label><select id="cardCls"></select>
- <button class="wide" id="printBtn">Print shown cards (A4 landscape)</button><small id="cardCount"></small></div>
+ <div class="acts" style="margin-top:8px"><div style="flex:1;min-width:120px"><label for="cf-from">Registered from</label><input type="date" id="cf-from"></div><div style="flex:1;min-width:120px"><label for="cf-to">Registered to</label><input type="date" id="cf-to"></div></div>
+ <div class="acts" style="margin-top:10px"><button type="button" class="alt" id="selAll">Select all shown</button><button type="button" class="alt" id="selNone">Clear selection</button></div>
+ <button class="wide" id="printSel">Print selected cards (0)</button>
+ <button class="alt wide" id="printBtn">Print all shown cards</button><small id="cardCount"></small></div>
  <div id="cards"></div>
 </section>
 
@@ -297,21 +299,32 @@ function renderStu(){const q=$('search').value.toLowerCase();
  $('stuList').innerHTML=inClass('*').filter(s=>(s.name+' '+s.roll).toLowerCase().includes(q)).map(s=>
  `<div class="row"><div><b>${esc(s.name)}</b><br><small>Roll ${esc(s.roll)} · ${esc(s.cls)}</small></div><div class="acts"><button class="alt" data-edit="${esc(s.id)}">Edit</button><button class="red" data-del="${esc(s.id)}">Delete</button></div></div>`).join('')||'<small>No students found.</small>'}
 
-function renderCards(){const box=$('cards');box.innerHTML='';
- const q=$('cardSearch').value.trim().toLowerCase(),list=inClass($('cardCls').value).filter(s=>!q||(s.name+' '+s.roll).toLowerCase().includes(q));
- $('cardCount').textContent=list.length+' card(s) shown. Each page holds 4 cards.';
+const selCards=new Set();
+function selLabel(){$('printSel').textContent='Print selected cards ('+selCards.size+')'}
+function renderCards(selOnly){const box=$('cards');box.innerHTML='';
+ const q=$('cardSearch').value.trim().toLowerCase(),f=$('cf-from').value,t=$('cf-to').value;
+ for(const id of [...selCards])if(!db.students.some(s=>s.id===id))selCards.delete(id);
+ const list=selOnly===true?inClass('*').filter(s=>selCards.has(s.id)):inClass($('cardCls').value).filter(s=>(!q||(s.name+' '+s.roll).toLowerCase().includes(q))&&(!f||(s.joined&&s.joined>=f))&&(!t||(s.joined&&s.joined<=t)));
+ $('cardCount').textContent=list.length+' card(s) shown. Each page holds 4 cards.';selLabel();
  for(const s of list){const el=document.createElement('div');el.className='card';
   const photo=/^data:image\//.test(s.photo||'')?`<img class="photo" alt="" src="${esc(s.photo)}">`:'<div class="nophoto"></div>';
   const l=okLogo(),info=[db.set.address,db.set.phone,db.set.email].filter(Boolean).join(' · ');
-  el.innerHTML=`<button class="one alt noprint" data-one="1">Print this card</button><div class="top">${l?`<img alt="" src="${esc(l)}">`:''}<b>${esc(db.set.school)}<small>Student ID Card</small></b></div>
+  el.innerHTML=`<button class="one alt noprint" data-one="1">Print this card</button><label class="pick noprint"><input type="checkbox" data-sel="${esc(s.id)}" ${selCards.has(s.id)?'checked':''}> Select</label><div class="top">${l?`<img alt="" src="${esc(l)}">`:''}<b>${esc(db.set.school)}<small>Student ID Card</small></b></div>
   <div class="mid"><div class="l">${photo}<div class="det"><div class="name">${esc(s.name)}</div><div><span>Roll:</span> ${esc(s.roll)}</div><div><span>Class:</span> ${esc(s.cls)}</div>${s.pp?`<div><span>Parent:</span> ${esc(s.pp)}</div>`:''}${s.sp?`<div><span>Student:</span> ${esc(s.sp)}</div>`:''}</div></div>
   <div class="r"><div class="qr"></div><small>Scan for attendance</small></div></div><div class="info">${esc(info)||'&nbsp;'}</div>`;
   box.appendChild(el);
   if(window.QRCode)new QRCode(el.querySelector('.qr'),{text:'ATT:'+s.id,width:300,height:300});
   else el.querySelector('.qr').textContent='Connect to internet once to load QR'}}
+function printCards(){const st=document.createElement('style');st.textContent='@page{size:A4 landscape;margin:8mm}';document.head.appendChild(st);
+ const done=()=>{st.remove();removeEventListener('afterprint',done)};addEventListener('afterprint',done);print()}
 $('cards').onclick=e=>{const b=e.target.closest('[data-one]');if(!b)return;const c=b.closest('.card');c.classList.add('only');document.body.classList.add('printone');
- const done=()=>{c.classList.remove('only');document.body.classList.remove('printone');removeEventListener('afterprint',done)};addEventListener('afterprint',done);print()};
-$('cardSearch').oninput=renderCards;
+ const done=()=>{c.classList.remove('only');document.body.classList.remove('printone');removeEventListener('afterprint',done)};addEventListener('afterprint',done);printCards()};
+$('cardSearch').oninput=()=>renderCards();$('cf-from').onchange=$('cf-to').onchange=()=>renderCards();
+$('cards').onchange=e=>{const id=e.target.dataset.sel;if(!id)return;e.target.checked?selCards.add(id):selCards.delete(id);selLabel()};
+$('selAll').onclick=()=>{document.querySelectorAll('#cards [data-sel]').forEach(c=>{c.checked=true;selCards.add(c.dataset.sel)});selLabel()};
+$('selNone').onclick=()=>{selCards.clear();document.querySelectorAll('#cards [data-sel]').forEach(c=>c.checked=false);selLabel()};
+$('printSel').onclick=()=>{if(!selCards.size)return toast('Tick at least one card first');renderCards(true);
+ const back=()=>{removeEventListener('afterprint',back);renderCards()};addEventListener('afterprint',back);printCards()};
 
 function render(){$('title').textContent=db.set.school||'Student Attendance';classOptions($('cls'));classOptions($('cardCls'));renderAtt();renderStu()}
 
@@ -410,7 +423,7 @@ $('lv-save').onclick=()=>{const sid=$('lv-s').value,from=$('lv-from').value,to=$
  if(!save()){db.leaves.pop();return}$('lv-r').value='';renderAtt();toast('Leave saved')};
 $('lv-list').onclick=e=>{const id=e.target.dataset.lvdel;if(!id||!confirm('Remove this leave?'))return;db.leaves=db.leaves.filter(l=>l.id!==id);save();renderAtt()};
 $('cls').onchange=renderAtt;$('date').onchange=()=>{stopScan();renderAtt()};$('search').oninput=renderStu;
-$('cardCls').onchange=renderCards;$('printBtn').onclick=()=>print();
+$('cardCls').onchange=()=>renderCards();$('printBtn').onclick=()=>printCards();
 $('date').value=today();loadSet();render();
 // ---- password lock ----
 const LK='attendance-lock-v1';
